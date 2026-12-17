@@ -22,6 +22,12 @@
   .card audio{ width:100%; display:block; height:40px; }
   .top{ display:grid; grid-template-columns:1fr 250px; gap:12px; margin:14px 0; } .top .card{ margin:0; padding:16px 18px; } .top:has(#listen[hidden]){ grid-template-columns:1fr; }
   #lead, #brief, #detailed{ font-size:1rem; line-height:1.5; } #more h3{ margin:14px 0 4px; } #more{ margin-top:10px; }
+  .top #listen{ background:linear-gradient(150deg,#1b64be,#0e3d7e); color:#fff; display:flex; flex-direction:column; justify-content:center; gap:10px; } .top #listen[hidden]{ display:none; }
+  #play{ display:flex; align-items:center; gap:14px; width:100%; padding:0; background:none; border:0; color:#fff; font:inherit; text-align:left; cursor:pointer; }
+  #play b{ display:block; font-size:1.15rem; line-height:1.25; } #play small{ font-size:.86rem; opacity:.92; }
+  .disc{ flex:none; width:60px; height:60px; border-radius:50%; background:#fff; color:#1b64be; display:grid; place-items:center; box-shadow:0 4px 14px rgba(0,0,0,.3); transition:transform .15s; }
+  .disc svg{ width:30px; height:30px; } #play:hover .disc{ transform:scale(1.06); } #play:focus-visible{ outline:3px solid #fff; outline-offset:6px; border-radius:12px; }
+  #listen .when{ margin:0; color:#fff; opacity:.9; font-size:.82rem; line-height:1.4; } #listen audio[hidden]{ display:none; }
   .link{ background:none; border:0; padding:8px 0 0; color:#1b64be; font:600 .92rem inherit; font-family:inherit; cursor:pointer; }
   .now{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; } .now:empty{ display:none; }
   .now div{ background:linear-gradient(160deg,#e4f1fd,#f5faff); border-radius:14px; padding:9px 10px; display:grid; grid-template-columns:auto 1fr; column-gap:9px; align-items:center; }
@@ -78,7 +84,7 @@
   details{ margin-top:14px; font-size:.86rem; color:var(--muted); } summary{ cursor:pointer; padding:4px 0; }
   table{ border-collapse:collapse; width:100%; margin-top:6px; font-variant-numeric:tabular-nums; } td,th{ padding:4px 6px; text-align:right; border-top:1px solid var(--grid); }
   td:first-child,th:first-child{ text-align:left; }
-  @media (max-width:760px){ .top{ grid-template-columns:1fr; } .glance{ grid-template-columns:1fr 1fr; } }
+  @media (max-width:760px){ .top{ grid-template-columns:1fr; } .top #listen{ order:-1; } .glance{ grid-template-columns:1fr 1fr; } }
   @media (max-width:560px){ .wrap{ padding-left:12px; padding-right:12px; } .now div{ grid-template-columns:1fr; } .now em{ grid-row:auto; font-size:1.6rem; } .call{ grid-template-columns:70px 1fr; } .call .c{ grid-column:2; text-align:left; }  .two{ grid-template-columns:1fr; gap:16px; } #stake{ width:230px; margin:0 auto; } #seasontiles{ grid-template-columns:1fr 1fr; } .day{ grid-template-columns:44px 26px 38px 1fr 62px; gap:6px; } .card{ padding:18px 16px; } .scroll{ margin:0 -16px; padding:0 16px; } }
   .meta{ text-align:center; color:#fff; opacity:.95; font-size:.86rem; margin-top:20px; text-shadow:0 1px 2px rgba(0,0,0,.12); }
   .meta button{ background:rgba(255,255,255,.22); color:#fff; border:1px solid rgba(255,255,255,.55);
@@ -104,8 +110,8 @@
         <button class="link" id="readmore" aria-expanded="false" aria-controls="more" hidden>Read more</button>
       </div>
       <div class="card" id="listen" hidden>
-        <h2>Listen</h2>
-        <audio id="player" controls preload="metadata"></audio>
+        <button id="play" aria-label="Play Ozzy's forecast"><span class="disc" aria-hidden="true"><svg viewBox="0 0 24 24"><path id="icon" fill="currentColor" d="M7 4v16l13-8z"/></svg></span><span><b>Hear Ozzy's forecast</b><small id="length">Tap to listen</small></span></button>
+        <audio id="player" controls preload="metadata" hidden></audio>
         <p class="when" id="recorded"></p>
       </div>
     </div>
@@ -160,6 +166,17 @@
     document.getElementById("readmore").hidden = !brief;
     document.getElementById("updated").textContent = fmt(d.updated_at);
   }
+  (() => {
+    const p=document.getElementById("player"), b=document.getElementById("play"), len=document.getElementById("length");
+    const mmss = t => Math.floor(t/60) + ":" + String(Math.floor(t%60)).padStart(2,"0");
+    const show = () => {
+      const on=!p.paused && !p.ended; document.getElementById("icon").setAttribute("d", on ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4v16l13-8z");
+      b.setAttribute("aria-label", on ? "Pause Ozzy's forecast" : "Play Ozzy's forecast");
+      if(p.duration) len.textContent = p.currentTime > 0 && !p.ended ? mmss(p.currentTime) + " of " + mmss(p.duration) : "Tap to listen · " + mmss(p.duration);
+    };
+    b.addEventListener("click", () => { if(p.paused){ p.hidden=false; p.play().catch(() => { len.textContent="Couldn't play it. Try again."; }); } else p.pause(); });
+    ["loadedmetadata","play","pause","ended","timeupdate"].forEach(e => p.addEventListener(e, show));
+  })();
   document.getElementById("readmore").addEventListener("click", e => {
     const m=document.getElementById("more"); m.hidden=!m.hidden; e.target.textContent=m.hidden?"Read more":"Show less"; e.target.setAttribute("aria-expanded", !m.hidden);
   });
