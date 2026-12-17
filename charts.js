@@ -48,16 +48,19 @@ function tipOn(node, rows) {
 }
 
 // ---- next 18 hours
-function hourly(f) {
+function hourly(f, spot) {
   const now = when(new Date(), { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
   const [, mo, da, yr, hh] = now.match(/(\d+)\/(\d+)\/(\d+), (\d+)/), cur = `${yr}-${mo}-${da}T${hh}:00`;
-  let H = f[SPOT].hours.filter(h => h.t >= cur); if (!H.length) H = f[SPOT].hours;
-  const summit = SPOT === "mansfield", cw = 43, W = cw * H.length, snowy = H.some(h => h.snow >= .05);
+  let H = f[spot].hours.filter(h => h.t >= cur); if (!H.length) H = f[spot].hours;
+  H = H.slice(0, 18);
+  const summit = spot === "mansfield", cw = 43, W = cw * H.length, snowy = H.some(h => h.snow >= .05), rainy = H.some(h => h.rain >= .01), tot = f[spot].tot18;
   const yT = 62, hT = 78, yP = 196, hP = 40, rows = [];
   let y = yP + 34;
-  if (snowy) { rows.push(["snow", y]); y += 34; }
-  if (!summit) { rows.push(["wind", y]); y += 34; }
-  const s = sv("svg", { viewBox: `0 0 ${W} ${y - 8}`, role: "img", "aria-label": "Temperature, chance of rain or snow, and wind by the hour", style: `min-width:${W}px` });
+  if (snowy) { rows.push(["snow", y]); y += 38; }
+  if (rainy) { rows.push(["rain", y]); y += 38; }
+  if (!snowy && !rainy) { rows.push(["dry", y]); y += 38; }
+  rows.push(["wind", y]); y += 58;
+  const s = sv("svg", { viewBox: `0 0 ${W} ${y - 8}`, role: "img", "aria-label": "Temperature, chance and amount of rain or snow, and wind speed and direction by the hour", style: `min-width:${W}px` });
   const T = H.map(h => h.temp), lo = Math.min(...T) - 1, hi = Math.max(...T) + 1;
   const X = i => i * cw + cw / 2, Y = v => yT + 18 + (hi - v) / (hi - lo) * (hT - 24);
   const tag = (t, yy) => s.append(sv("text", { x: 4, y: yy, style: "font-size:11px" }, t));
@@ -65,7 +68,7 @@ function hourly(f) {
   s.append(sv("path", { d: H.map((h, i) => (i ? "L" : "M") + X(i) + " " + Y(h.temp)).join(""), fill: "none", stroke: BLUE, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
   tag("Chance of rain or snow", yP - hP - 4);
   s.append(sv("line", { x1: 0, x2: W, y1: yP, y2: yP, stroke: GRID }));
-  rows.forEach(([k, yy]) => tag(k === "snow" ? "Snow that hour" : "Wind, mph", yy - 2));
+  rows.forEach(([k, yy]) => tag({ snow: "Snow each hour, inches", rain: "Rain each hour, inches", dry: "Rain or snow each hour", wind: "Wind, mph, and where it comes from" }[k], yy - 2));
   H.forEach((h, i) => {
     const hr = +h.t.slice(11, 13), sun = f.sun, night = hr < +sun.rise.slice(11, 13) || hr > +sun.set.slice(11, 13), [icon, word] = sky(h.sky, night);
     const name = hr === 0 ? dayDate(h.t.slice(0, 10)).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }) : (hr % 12 || 12) + (hr < 12 ? "am" : "pm");
@@ -75,15 +78,22 @@ function hourly(f) {
     const p = h.pop || 0, ph = p / 100 * (hP - 14);
     if (p > 0) s.append(bar(X(i) - 11, yP - ph, 22, ph));
     s.append(sv("text", { ...mid, y: yP - ph - 4 }, p + "%"));
-    rows.forEach(([k, yy]) => s.append(sv("text", { ...mid, y: yy + 14, class: "v" }, k === "snow" ? (h.snow >= .05 ? inch(h.snow) : "–") : h.wind)));
+    rows.forEach(([k, yy]) => {
+      if (k !== "wind") return s.append(sv("text", { ...mid, y: yy + 15, class: "v" }, k === "snow" ? (h.snow >= .05 ? inch(h.snow) : "–") : k === "rain" ? (h.rain >= .01 ? h.rain.toFixed(2).replace(/^0/, "") + "″" : "–") : "0″"));
+      if (h.dir !== null && h.wind > 0) s.append(sv("path", { d: "M0 -8L5 1H1.5V8H-1.5V1H-5Z", fill: BLUE, transform: `translate(${X(i)} ${yy + 10}) rotate(${(h.dir + 180) % 360})` }));
+      s.append(sv("text", { ...mid, y: yy + 34, class: "v" }, h.wind), sv("text", { ...mid, y: yy + 48, style: "font-size:11px" }, h.wind > 0 ? compass(h.dir) : "calm"));
+    });
     const hit = sv("rect", { x: i * cw, y: 0, width: cw, height: y - 8, fill: "transparent" });
-    tipOn(hit, () => [[null, `${name} · ${word}`], [h.temp + "°", `feels like ${h.feels}°`], [p + "%", "chance of rain or snow"], ...(h.snow >= .05 ? [[inch(h.snow), "snow"]] : []), ...(summit ? [] : [[h.wind + " mph", `wind, gusts ${h.gust}`]])]);
+    tipOn(hit, () => [[null, `${name} · ${word}`], [h.temp + "°", `feels like ${h.feels}°`], [p + "%", "chance of rain or snow"], ...(h.snow >= .05 ? [[inch(h.snow), "snow"]] : []), ...(h.rain >= .01 ? [[h.rain.toFixed(2) + "″", "rain"]] : []), [h.wind + " mph", `wind from the ${compass(h.dir)}` + (h.gust ? `, gusts ${h.gust}` : "")]]);
     s.append(hit);
   });
-  put("hourly", s);
-  const feels = Math.min(...H.map(h => h.feels)), snow = H.reduce((a, h) => a + (h.snow || 0), 0);
-  $("hsub").textContent = `${Math.min(...T)}° to ${Math.max(...T)}°, feeling as cold as ${feels}°. ` + (snow >= .1 ? `About ${inch(snow)} of snow.` : "No snow to speak of.") + (summit ? " Summit winds are much stronger than these models show, so they're left out; check the Mansfield forecast before heading up." : "");
+  put("hourly-" + spot, s);
+  const feels = Math.min(...H.map(h => h.feels)), top = H.reduce((a, h) => h.wind > a.wind ? h : a, H[0]), hr = +top.t.slice(11, 13);
+  $("hsub-" + spot).textContent = `${Math.min(...T)}° to ${Math.max(...T)}°, feeling as cold as ${feels}°.` + (summit ? " Wind is for the height of the summit; gusts can run well above it." : "");
+  const amt = (t, d) => !t || t.hi < (d === 2 ? .01 : .05) ? ["None", "in the next 18 hours"] : [t.mid.toFixed(d) + "″", `models range ${t.lo.toFixed(d)} to ${t.hi.toFixed(d)}″`];
+  put("hourtiles-" + spot, tile("Snow, 18-hour total", ...amt(tot.snow, 1)), tile("Rain, 18-hour total", ...amt(tot.rain, 2)), tile("Strongest wind", `${top.wind} mph ${compass(top.dir)}`, `around ${hr % 12 || 12} ${hr < 12 ? "AM" : "PM"}`));
 }
+const compass = d => d === null || d === undefined ? "" : ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(d / 45) % 8];
 function bar(x, y, w, h) { // rounded top, square base
   const r = Math.min(4, h, w / 2);
   return sv("path", { d: `M${x} ${y + h}V${y + r}Q${x} ${y} ${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h}Z`, fill: BLUE });
@@ -313,7 +323,7 @@ function draw() {
     if (ok) try { fn(s.data); } catch (e) { console.error(name, e); ids.forEach(i => $(i).closest(".card").hidden = true); return; }
     ids.forEach(i => $(i).closest(".card").hidden = !ok);
   };
-  run("forecast", ["hourly", "week"], 12, d => { nowPanel(d); hourly(d); week(d); });
+  run("forecast", ["hourly-morrisville", "week"], 12, d => { nowPanel(d); hourly(d, "morrisville"); hourly(d, "mansfield"); week(d); });
   run("snowfall", ["totals"], 24, snowfall); run("stake", ["stake"], 72, stake); run("season", ["seasonline"], 72, season); run("storms", ["storms"], 72, storms);
   if (DATA.alerts && Date.now() - new Date(DATA.alerts.asof) < 2 * 36e5) alerts(DATA.alerts.data); else put("alerts");
   $("summit").hidden = !DATA.summit; if (DATA.summit) summit(DATA.summit.data);
