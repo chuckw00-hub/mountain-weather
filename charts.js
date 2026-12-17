@@ -282,6 +282,12 @@ function glance() {
   put("glance", ...B);
 }
 
+// History only: nobody publishes a matching summit snowfall total for this winter.
+function summit(d) {
+  $("summit-sub").textContent = `History only, from ${d.winters} winters with complete daily records between ${d.first} and ${d.last}. Daily snowfall readings there ended in 2017, so there's no matching total for this winter.`;
+  put("summittiles", tile("Average full season", Math.round(d.avg_full) + "″"), tile("Average by " + md(d.date), Math.round(d.avg_to_date) + "″"), tile("Snowiest", Math.round(d.most.total) + "″", d.most.season), tile("Least snowy", Math.round(d.least.total) + "″", d.least.season));
+}
+
 function extras() {
   const out = [], f = DATA.forecast?.data, n = DATA.season?.data;
   if (f) {
@@ -310,6 +316,7 @@ function draw() {
   run("forecast", ["hourly", "week"], 12, d => { nowPanel(d); hourly(d); week(d); });
   run("snowfall", ["totals"], 24, snowfall); run("stake", ["stake"], 72, stake); run("season", ["seasonline"], 72, season); run("storms", ["storms"], 72, storms);
   if (DATA.alerts && Date.now() - new Date(DATA.alerts.asof) < 2 * 36e5) alerts(DATA.alerts.data); else put("alerts");
+  $("summit").hidden = !DATA.summit; if (DATA.summit) summit(DATA.summit.data);
   extras(); glance();
   document.querySelectorAll("#graphics > .card").forEach(c => { if (!c.querySelector(".up")) c.append(el("a", { class: "up", href: "#outlook" }, "↑ Top")); });
   $("graphics").hidden = false;
