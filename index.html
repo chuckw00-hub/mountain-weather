@@ -18,6 +18,8 @@
          box-shadow:0 10px 30px rgba(15,50,75,.20); }
   .card h2{ margin:0 0 9px; font-size:.78rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
   .card p{ margin:0; font-size:1.09rem; line-height:1.58; }
+  .card audio{ width:100%; display:block; }
+  .card .when{ margin-top:9px; font-size:.86rem; color:var(--muted); }
   .meta{ text-align:center; color:#fff; opacity:.95; font-size:.86rem; margin-top:20px; text-shadow:0 1px 2px rgba(0,0,0,.12); }
   .meta button{ background:rgba(255,255,255,.22); color:#fff; border:1px solid rgba(255,255,255,.55);
                 border-radius:22px; padding:7px 16px; font-size:.85rem; cursor:pointer; margin-left:10px; }
@@ -33,6 +35,11 @@
       <h1>Mountain Weather</h1>
       <div class="loc" id="loc">Morrisville, Vermont</div>
     </header>
+    <div class="card" id="listen" hidden>
+      <h2>Listen to the Forecast</h2>
+      <audio id="player" controls preload="metadata"></audio>
+      <p class="when" id="recorded"></p>
+    </div>
     <div class="card">
       <h2>The Outlook</h2>
       <p id="brief">Loading the latest forecast…</p>
@@ -53,7 +60,16 @@
       const d = new Date(/[Z+]/.test(ts) ? ts : ts + "Z");
       return "Updated " + d.toLocaleString(undefined,{weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"});
     }catch(e){ return ""; } }
+  function renderAudio(a){
+    const card=document.getElementById("listen");
+    if(!a || !a.path){ card.hidden = true; return; }
+    const src=new URL(a.path, ENDPOINT).href, p=document.getElementById("player");
+    if(p.src !== src) p.src = src;   // don't restart playback on Refresh
+    document.getElementById("recorded").textContent = a.title + " · " + fmt(a.recorded_at).replace("Updated","Recorded");
+    card.hidden = false;
+  }
   function render(d){
+    renderAudio(d.audio);
     document.getElementById("loc").textContent = d.location || "Morrisville, Vermont";
     const b=document.getElementById("brief");    b.textContent = (d.brief||"").trim()    || "No outlook available right now."; b.classList.remove("loading");
     const t=document.getElementById("detailed"); t.textContent = (d.detailed||"").trim() || "No hourly detail available right now."; t.classList.remove("loading");
