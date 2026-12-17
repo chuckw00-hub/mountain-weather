@@ -88,10 +88,10 @@ function hourly(f, spot) {
     s.append(hit);
   });
   put("hourly-" + spot, s);
-  const feels = Math.min(...H.map(h => h.feels)), top = H.reduce((a, h) => h.wind > a.wind ? h : a, H[0]), hr = +top.t.slice(11, 13);
-  $("hsub-" + spot).textContent = `${Math.min(...T)}° to ${Math.max(...T)}°, feeling as cold as ${feels}°.` + (summit ? " Wind is for the height of the summit; gusts can run well above it." : "");
-  const amt = (t, d) => !t || t.hi < (d === 2 ? .01 : .05) ? ["None", "in the next 18 hours"] : [t.mid.toFixed(d) + "″", `models range ${t.lo.toFixed(d)} to ${t.hi.toFixed(d)}″`];
-  put("hourtiles-" + spot, tile("Snow, 18-hour total", ...amt(tot.snow, 1)), tile("Rain, 18-hour total", ...amt(tot.rain, 2)), tile("Strongest wind", `${top.wind} mph ${compass(top.dir)}`, `around ${hr % 12 || 12} ${hr < 12 ? "AM" : "PM"}`));
+  const feels = Math.min(...H.map(h => h.feels)), wet = [];
+  if (tot?.snow?.mid >= .05) wet.push(tot.snow.mid.toFixed(1) + "″ of snow");
+  if (tot?.rain?.mid >= .01) wet.push(tot.rain.mid.toFixed(2) + "″ of rain");
+  $("hsub-" + spot).textContent = `${Math.min(...T)}° to ${Math.max(...T)}°, feeling as cold as ${feels}°.` + (wet.length ? ` About ${wet.join(" and ")} in all.` : "") + (summit ? " Wind is for the height of the summit; gusts can run well above it." : "");
 }
 const compass = d => d === null || d === undefined ? "" : ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(d / 45) % 8];
 function bar(x, y, w, h) { // rounded top, square base
