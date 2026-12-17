@@ -9,7 +9,7 @@
   *{ box-sizing:border-box; }
   body{ margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
         color:var(--ink); background:linear-gradient(165deg,var(--sky1),var(--sky2)); min-height:100vh; }
-  .wrap{ max-width:640px; margin:0 auto; padding:30px 18px 48px; }
+  .wrap{ max-width:860px; margin:0 auto; padding:30px 18px 48px; }
   header{ text-align:center; color:#fff; margin-bottom:20px; text-shadow:0 1px 3px rgba(0,0,0,.15); }
   header .ico{ font-size:50px; line-height:1; }
   header h1{ margin:.25em 0 .08em; font-size:1.75rem; font-weight:700; letter-spacing:.01em; }
@@ -20,6 +20,43 @@
   .card p{ margin:0; font-size:1.09rem; line-height:1.58; }
   .card audio{ width:100%; display:block; }
   .card .when{ margin-top:9px; font-size:.86rem; color:var(--muted); }
+  .card{ --blue:#257de0; --orange:#f47230; --grid:#e3e9ee; --soft:#dcebfb; }
+  .card h2 + .sub{ margin:-4px 0 12px; font-size:.86rem; line-height:1.4; color:var(--muted); }
+  .note{ margin-top:12px !important; font-size:.8rem !important; line-height:1.45 !important; color:var(--muted); }
+  .alert{ border-left:6px solid #dc3c3d; }
+  .alert p{ font-size:1rem; } .alert p + p{ margin-top:8px; }
+  .pick{ display:flex; gap:6px; margin:22px 0 0; }
+  .pick button{ flex:1; padding:11px 8px; border-radius:14px; border:1px solid rgba(255,255,255,.6); background:rgba(255,255,255,.2);
+                color:#fff; font:600 .95rem inherit; font-family:inherit; cursor:pointer; }
+  .pick button[aria-pressed=true]{ background:#fff; color:var(--ink); }
+  .scroll{ overflow-x:auto; -webkit-overflow-scrolling:touch; margin:0 -22px; padding:0 22px; }
+  svg{ display:block; width:100%; height:auto; overflow:visible; font-family:inherit; }
+  svg text{ fill:var(--muted); font-size:12px; } svg text.v{ fill:var(--ink); font-weight:600; font-size:13px; }
+  .day{ display:grid; grid-template-columns:62px 30px 46px 1fr 78px; align-items:center; gap:8px; padding:9px 0; border-top:1px solid var(--grid); font-size:.95rem; }
+  .day.head{ border:0; padding:0 0 4px; font-size:.75rem; color:var(--muted); }
+  .day .i{ font-size:1.3rem; } .day .r{ text-align:right; } .day .p{ color:var(--muted); font-size:.85rem; text-align:right; }
+  .track{ position:relative; height:24px; }
+  .track b{ position:absolute; top:8px; height:8px; border-radius:4px; background:var(--blue); }
+  .track i{ position:absolute; top:2px; font-style:normal; font-size:.88rem; font-weight:600; white-space:nowrap; line-height:20px; }
+  .track i span{ background:#fff; padding:0 2px; border-radius:3px; }
+  #seasontiles{ grid-template-columns:repeat(3,1fr); } .two .tiles{ grid-template-columns:1fr 1fr; }
+  .track u{ position:absolute; top:-10px; bottom:-10px; border-left:1.5px dashed #9fb0bf; }
+  .tiles{ display:grid; grid-template-columns:repeat(auto-fit,minmax(142px,1fr)); gap:10px; margin-top:14px; }
+  .tile{ background:#f2f7fc; border-radius:14px; padding:12px 14px; }
+  .tile span{ display:block; font-size:.8rem; color:var(--muted); line-height:1.35; }
+  .tile strong{ display:block; font-size:1.5rem; line-height:1.3; }
+  .two{ display:grid; grid-template-columns:210px 1fr; gap:22px; align-items:center; }
+  .two .tiles{ margin:0; }
+  .legend{ display:flex; flex-wrap:wrap; gap:4px 16px; margin:18px 0 6px; font-size:.82rem; color:var(--muted); }
+  .legend i{ display:inline-block; width:18px; height:0; border-top:3px solid; vertical-align:middle; margin-right:6px; }
+  .legend i.band{ height:10px; border:0; background:var(--soft); border-radius:3px; }
+  h3{ font-size:.95rem; margin:24px 0 2px; }
+  #tip{ position:fixed; z-index:9; pointer-events:none; background:#fff; color:var(--ink); border-radius:10px; padding:8px 11px; font-size:.82rem;
+        line-height:1.5; box-shadow:0 4px 18px rgba(15,50,75,.3); } #tip b{ font-size:.95rem; }
+  details{ margin-top:14px; font-size:.86rem; color:var(--muted); } summary{ cursor:pointer; padding:4px 0; }
+  table{ border-collapse:collapse; width:100%; margin-top:6px; font-variant-numeric:tabular-nums; } td,th{ padding:4px 6px; text-align:right; border-top:1px solid var(--grid); }
+  td:first-child,th:first-child{ text-align:left; }
+  @media (max-width:560px){ .two{ grid-template-columns:1fr; gap:16px; } #stake{ width:230px; margin:0 auto; } #seasontiles{ grid-template-columns:1fr 1fr; } .day{ grid-template-columns:44px 26px 38px 1fr 62px; gap:6px; } .card{ padding:18px 16px; } .scroll{ margin:0 -16px; padding:0 16px; } }
   .meta{ text-align:center; color:#fff; opacity:.95; font-size:.86rem; margin-top:20px; text-shadow:0 1px 2px rgba(0,0,0,.12); }
   .meta button{ background:rgba(255,255,255,.22); color:#fff; border:1px solid rgba(255,255,255,.55);
                 border-radius:22px; padding:7px 16px; font-size:.85rem; cursor:pointer; margin-left:10px; }
@@ -48,11 +85,29 @@
       <h2>Next 12 Hours</h2>
       <p id="detailed" class="loading">Loading…</p>
     </div>
+    <div id="graphics" hidden>
+      <div id="alerts"></div>
+      <div class="pick" role="group" aria-label="Location">
+        <button data-spot="morrisville" aria-pressed="true">Morrisville</button>
+        <button data-spot="mansfield" aria-pressed="false">Mansfield summit</button>
+      </div>
+      <div class="card"><h2>Next 18 Hours</h2><p class="sub" id="hsub"></p><div class="scroll" id="hourly" tabindex="0" aria-label="Hour by hour forecast"></div></div>
+      <div class="card"><h2>The Week Ahead</h2><div id="week"></div><p class="note">Snow is the middle of four weather models, with their low and high underneath. The dashed line is freezing, 32°.</p></div>
+      <div class="card"><h2>Recent Snowfall</h2><p class="sub" id="ssub"></p><div id="totals"></div><div class="tiles" id="stormtiles"></div>
+        <p class="note">NOAA's estimate from nearby snow reports, for a square about 2½ miles wide. It's posted every 6 hours, so it can run a few hours behind, and it usually reads low for the summit itself.</p></div>
+      <div class="card"><h2>Mt. Mansfield Snow Stake</h2><p class="sub" id="ksub"></p><div class="two"><div id="stake"></div><div class="tiles" id="staketiles"></div></div>
+        <div class="legend" id="klegend"></div><div id="stakeline"></div><details><summary>See the numbers</summary><div id="staketable"></div></details></div>
+      <div class="card"><h2>Season Snowfall</h2><p class="sub" id="nsub"></p><div class="tiles" id="seasontiles" style="margin-top:0"></div>
+        <div class="legend" id="nlegend"></div><div id="seasonline"></div>
+        <h3>Every winter since 1999</h3><p class="sub" style="margin:0 0 10px;font-size:.86rem;color:var(--muted)" id="hist-sub"></p><div id="history"></div>
+        <details><summary>See the numbers</summary><div id="seasontable"></div></details></div>
+      <div class="card"><h2>Odds and Ends</h2><div class="tiles" id="extras" style="margin-top:0"></div></div>
+    </div>
     <div class="meta">
       <span id="updated"></span>
       <button onclick="load()">↻ Refresh</button>
     </div>
-    <div class="foot">Forecasts by the mountain-wx assistant · refreshed every morning</div>
+    <div class="foot">Data: Open-Meteo, NOAA, National Weather Service and co-op weather observers<br>Forecasts by the mountain-wx assistant · written forecast refreshed every morning, charts every hour</div>
   </div>
 <script>
   const ENDPOINT = "https://tools.srv1781963.hstgr.cloud/weather/public";
@@ -76,6 +131,7 @@
     document.getElementById("updated").textContent = fmt(d.updated_at);
   }
   async function load(){
+    loadGraphics();
     try{
       const r = await fetch(ENDPOINT, {cache:"no-store"});
       const d = await r.json();
@@ -87,7 +143,8 @@
       document.getElementById("detailed").textContent = "";
     }
   }
-  load();
 </script>
+<div id="tip" hidden></div>
+<script src="charts.js"></script>
 </body>
 </html>
