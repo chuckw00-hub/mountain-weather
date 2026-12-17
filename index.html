@@ -9,6 +9,7 @@
   *{ box-sizing:border-box; }
   body{ margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
         color:var(--ink); background:linear-gradient(165deg,var(--sky1),var(--sky2)); min-height:100vh; }
+  html{ scroll-behavior:smooth; } @media (prefers-reduced-motion:reduce){ html{ scroll-behavior:auto; } }
   .wrap{ max-width:860px; margin:0 auto; padding:30px 18px 48px; }
   header{ text-align:center; color:#fff; margin-bottom:20px; text-shadow:0 1px 3px rgba(0,0,0,.15); }
   header .ico{ font-size:50px; line-height:1; }
@@ -18,7 +19,28 @@
          box-shadow:0 10px 30px rgba(15,50,75,.20); }
   .card h2{ margin:0 0 9px; font-size:.78rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
   .card p{ margin:0; font-size:1.09rem; line-height:1.58; }
-  .card audio{ width:100%; display:block; }
+  .card audio{ width:100%; display:block; height:40px; }
+  .top{ display:grid; grid-template-columns:1fr 250px; gap:12px; margin:14px 0; } .top .card{ margin:0; padding:16px 18px; } .top:has(#listen[hidden]){ grid-template-columns:1fr; }
+  #lead, #brief, #detailed{ font-size:1rem; line-height:1.5; } #more h3{ margin:14px 0 4px; } #more{ margin-top:10px; }
+  .link{ background:none; border:0; padding:8px 0 0; color:#1b64be; font:600 .92rem inherit; font-family:inherit; cursor:pointer; }
+  .now{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; } .now:empty{ display:none; }
+  .now div{ background:linear-gradient(160deg,#e4f1fd,#f5faff); border-radius:14px; padding:9px 10px; display:grid; grid-template-columns:auto 1fr; column-gap:9px; align-items:center; }
+  .now em{ grid-row:1/4; font-style:normal; font-size:2rem; line-height:1; } .now span{ font-size:.78rem; color:var(--muted); line-height:1.3; } .now strong{ font-size:1.25rem; line-height:1.2; }
+  .glance{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0 22px; }
+  .box{ text-align:left; background:#fff; color:var(--ink); border:0; border-radius:16px; padding:12px 14px; font:inherit; cursor:pointer; text-decoration:none; display:flex; flex-direction:column; min-width:0; box-shadow:0 6px 18px rgba(15,50,75,.16); }
+  .box:hover{ box-shadow:0 8px 24px rgba(15,50,75,.3); } .box:focus-visible, .link:focus-visible, .pick button:focus-visible{ outline:3px solid #15324b; outline-offset:2px; }
+  .box span{ font-size:.79rem; color:var(--muted, #5d7488); line-height:1.35; } .box strong{ font-size:1.4rem; line-height:1.3; } .box .g{ margin-top:auto; padding-top:8px; }
+  .box.tall{ grid-row:span 2; } .box.wide{ grid-column:span 2; } .box .t{ display:flex; justify-content:space-between; } .box .t::after{ content:"↓"; color:#257de0; font-weight:700; }
+  .mini{ display:flex; justify-content:space-between; } .mini div{ text-align:center; font-size:.76rem; line-height:1.45; color:var(--muted); } .mini b{ display:block; color:var(--ink); font-size:.86rem; } .mini i{ font-style:normal; font-size:1.15rem; }
+  .meter{ height:8px; border-radius:4px; background:#cce3fd; } .meter i{ display:block; height:8px; border-radius:4px; background:#257de0; min-width:4px; }
+  #graphics > .card, .top .card{ position:relative; scroll-margin-top:12px; } .up{ position:absolute; top:16px; right:18px; font-size:.8rem; color:#1b64be; text-decoration:none; }
+  .storm{ border-top:1px solid #e3e9ee; padding:14px 0; } .storm:first-child{ border:0; padding-top:4px; } .storm h3{ margin:0 0 8px; }
+  .call{ display:grid; grid-template-columns:86px 1fr 128px; gap:10px; align-items:center; font-size:.88rem; margin:4px 0; } .call .c{ font-weight:600; text-align:right; }
+  .rail{ position:relative; height:26px; background:#f2f7fc; border-radius:6px; } .rail b{ position:absolute; top:5px; height:16px; border-radius:4px; background:#9dc8f7; min-width:4px; }
+  .rail i{ position:absolute; top:7px; width:12px; height:12px; margin-left:-6px; border-radius:50%; box-shadow:0 0 0 2px #fff; background:#0e3d7e; } .rail i.s{ background:#f47230; }
+  .storm p{ margin:6px 0 0; font-size:.84rem; line-height:1.45; color:var(--muted); }
+  .scale{ position:relative; height:16px; font-size:.74rem; color:var(--muted); } .scale span{ position:absolute; transform:translateX(-50%); }
+  .legend i.dot{ width:12px; height:12px; border:0; border-radius:50%; } .legend i.fc{ height:12px; border:0; border-radius:3px; background:#9dc8f7; }
   .card .when{ margin-top:9px; font-size:.86rem; color:var(--muted); }
   .card{ --blue:#257de0; --orange:#f47230; --grid:#e3e9ee; --soft:#dcebfb; }
   .card h2 + .sub{ margin:-4px 0 12px; font-size:.86rem; line-height:1.4; color:var(--muted); }
@@ -56,7 +78,8 @@
   details{ margin-top:14px; font-size:.86rem; color:var(--muted); } summary{ cursor:pointer; padding:4px 0; }
   table{ border-collapse:collapse; width:100%; margin-top:6px; font-variant-numeric:tabular-nums; } td,th{ padding:4px 6px; text-align:right; border-top:1px solid var(--grid); }
   td:first-child,th:first-child{ text-align:left; }
-  @media (max-width:560px){ .two{ grid-template-columns:1fr; gap:16px; } #stake{ width:230px; margin:0 auto; } #seasontiles{ grid-template-columns:1fr 1fr; } .day{ grid-template-columns:44px 26px 38px 1fr 62px; gap:6px; } .card{ padding:18px 16px; } .scroll{ margin:0 -16px; padding:0 16px; } }
+  @media (max-width:760px){ .top{ grid-template-columns:1fr; } .glance{ grid-template-columns:1fr 1fr; } }
+  @media (max-width:560px){ .wrap{ padding-left:12px; padding-right:12px; } .now div{ grid-template-columns:1fr; } .now em{ grid-row:auto; font-size:1.6rem; } .call{ grid-template-columns:70px 1fr; } .call .c{ grid-column:2; text-align:left; }  .two{ grid-template-columns:1fr; gap:16px; } #stake{ width:230px; margin:0 auto; } #seasontiles{ grid-template-columns:1fr 1fr; } .day{ grid-template-columns:44px 26px 38px 1fr 62px; gap:6px; } .card{ padding:18px 16px; } .scroll{ margin:0 -16px; padding:0 16px; } }
   .meta{ text-align:center; color:#fff; opacity:.95; font-size:.86rem; margin-top:20px; text-shadow:0 1px 2px rgba(0,0,0,.12); }
   .meta button{ background:rgba(255,255,255,.22); color:#fff; border:1px solid rgba(255,255,255,.55);
                 border-radius:22px; padding:7px 16px; font-size:.85rem; cursor:pointer; margin-left:10px; }
@@ -68,40 +91,43 @@
 <body>
   <div class="wrap">
     <header>
-      <div class="ico">⛅️</div>
-      <h1>Mountain Weather</h1>
+      <h1>⛅️ Mountain Weather</h1>
       <div class="loc" id="loc">Morrisville, Vermont</div>
     </header>
-    <div class="card" id="listen" hidden>
-      <h2>Listen to the Forecast</h2>
-      <audio id="player" controls preload="metadata"></audio>
-      <p class="when" id="recorded"></p>
-    </div>
-    <div class="card">
-      <h2>The Outlook</h2>
-      <p id="brief">Loading the latest forecast…</p>
-    </div>
-    <div class="card">
-      <h2>Next 12 Hours</h2>
-      <p id="detailed" class="loading">Loading…</p>
+    <div id="alerts"></div>
+    <div class="top">
+      <div class="card" id="outlook">
+        <h2>The Outlook</h2>
+        <div class="now" id="now"></div>
+        <p id="lead">Loading the latest forecast…</p>
+        <div id="more" hidden><p id="brief"></p><h3>Next 12 hours</h3><p id="detailed"></p></div>
+        <button class="link" id="readmore" aria-expanded="false" aria-controls="more" hidden>Read more</button>
+      </div>
+      <div class="card" id="listen" hidden>
+        <h2>Listen</h2>
+        <audio id="player" controls preload="metadata"></audio>
+        <p class="when" id="recorded"></p>
+      </div>
     </div>
     <div id="graphics" hidden>
-      <div id="alerts"></div>
       <div class="pick" role="group" aria-label="Location">
         <button data-spot="morrisville" aria-pressed="true">Morrisville</button>
         <button data-spot="mansfield" aria-pressed="false">Mansfield summit</button>
       </div>
-      <div class="card"><h2>Next 18 Hours</h2><p class="sub" id="hsub"></p><div class="scroll" id="hourly" tabindex="0" aria-label="Hour by hour forecast"></div></div>
-      <div class="card"><h2>The Week Ahead</h2><div id="week"></div><p class="note">Snow is the middle of four weather models, with their low and high underneath. The dashed line is freezing, 32°.</p></div>
-      <div class="card"><h2>Recent Snowfall</h2><p class="sub" id="ssub"></p><div id="totals"></div><div class="tiles" id="stormtiles"></div>
-        <p class="note">NOAA's estimate from nearby snow reports, for a square about 2½ miles wide. It's posted every 6 hours, so it can run a few hours behind, and it usually reads low for the summit itself.</p></div>
-      <div class="card"><h2>Mt. Mansfield Snow Stake</h2><p class="sub" id="ksub"></p><div class="two"><div id="stake"></div><div class="tiles" id="staketiles"></div></div>
+      <div class="glance" id="glance"></div>
+      <div class="card" id="d-stake"><h2>Mt. Mansfield Snow Stake</h2><p class="sub" id="ksub"></p><div class="two"><div id="stake"></div><div class="tiles" id="staketiles"></div></div>
         <div class="legend" id="klegend"></div><div id="stakeline"></div><details><summary>See the numbers</summary><div id="staketable"></div></details></div>
-      <div class="card"><h2>Season Snowfall</h2><p class="sub" id="nsub"></p><div class="tiles" id="seasontiles" style="margin-top:0"></div>
+      <div class="card" id="d-storms"><h2>Storm Tracker</h2><p class="sub" id="tsub"></p><div class="legend" id="tlegend" style="margin-top:0"></div><div id="storms"></div>
+        <p class="note">The forecast scored here is Ozzy's last one before the storm began. Measured snow is NOAA's estimate, plus how much the snow stake rose. NOAA tends to read low on the summit and the stake settles, so a summit forecast counts as right if it lands on or between the two, give or take a quarter inch.</p></div>
+      <div class="card" id="d-snow"><h2>Recent Snowfall</h2><p class="sub" id="ssub"></p><div id="totals"></div><div class="tiles" id="stormtiles"></div>
+        <p class="note">NOAA's estimate from nearby snow reports, for a square about 2½ miles wide. It's posted every 6 hours, so it can run a few hours behind, and it usually reads low for the summit itself. For the ski area's own count, see <a href="https://www.stowe.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx" target="_blank" rel="noopener">Stowe's snow report</a>.</p></div>
+      <div class="card" id="d-hours"><h2>Next 18 Hours</h2><p class="sub" id="hsub"></p><div class="scroll" id="hourly" tabindex="0" aria-label="Hour by hour forecast"></div></div>
+      <div class="card" id="d-week"><h2>The Week Ahead</h2><div id="week"></div><p class="note">Snow is the middle of four weather models, with their low and high underneath. The dashed line is freezing, 32°.</p></div>
+      <div class="card" id="d-season"><h2>Season Snowfall</h2><p class="sub" id="nsub"></p><div class="tiles" id="seasontiles" style="margin-top:0"></div>
         <div class="legend" id="nlegend"></div><div id="seasonline"></div>
         <h3>Every winter since 1999</h3><p class="sub" style="margin:0 0 10px;font-size:.86rem;color:var(--muted)" id="hist-sub"></p><div id="history"></div>
         <details><summary>See the numbers</summary><div id="seasontable"></div></details></div>
-      <div class="card"><h2>Odds and Ends</h2><div class="tiles" id="extras" style="margin-top:0"></div></div>
+      <div class="card" id="d-extras"><h2>Odds and Ends</h2><div class="tiles" id="extras" style="margin-top:0"></div></div>
     </div>
     <div class="meta">
       <span id="updated"></span>
@@ -126,10 +152,16 @@
   function render(d){
     renderAudio(d.audio);
     document.getElementById("loc").textContent = d.location || "Morrisville, Vermont";
-    const b=document.getElementById("brief");    b.textContent = (d.brief||"").trim()    || "No outlook available right now."; b.classList.remove("loading");
-    const t=document.getElementById("detailed"); t.textContent = (d.detailed||"").trim() || "No hourly detail available right now."; t.classList.remove("loading");
+    const brief=(d.brief||"").trim(), cut=brief.search(/[.!?]\s+[A-Z]/)+1 || brief.length;
+    document.getElementById("lead").textContent = brief.slice(0,cut) || "No outlook available right now.";
+    document.getElementById("brief").textContent = brief.slice(cut).trim();
+    document.getElementById("detailed").textContent = (d.detailed||"").trim() || "No hourly detail available right now.";
+    document.getElementById("readmore").hidden = !brief;
     document.getElementById("updated").textContent = fmt(d.updated_at);
   }
+  document.getElementById("readmore").addEventListener("click", e => {
+    const m=document.getElementById("more"); m.hidden=!m.hidden; e.target.textContent=m.hidden?"Read more":"Show less"; e.target.setAttribute("aria-expanded", !m.hidden);
+  });
   async function load(){
     loadGraphics();
     try{
@@ -138,9 +170,7 @@
       if(d && d.ok){ render(d); return; }
       throw new Error("bad payload");
     }catch(e){
-      document.getElementById("brief").textContent = "Couldn't reach the forecast right now — tap Refresh to try again.";
-      document.getElementById("brief").classList.remove("loading");
-      document.getElementById("detailed").textContent = "";
+      document.getElementById("lead").textContent = "Couldn't reach the forecast right now — tap Refresh to try again.";
     }
   }
 </script>

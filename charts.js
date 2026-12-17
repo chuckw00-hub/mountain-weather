@@ -15,7 +15,7 @@ function sv(tag, attrs = {}, text) {
   for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
   if (text !== undefined) n.textContent = text; return n;
 }
-const put = (id, ...kids) => $(id).replaceChildren(...kids);
+const put = (id, ...kids) => $(id).replaceChildren(...kids.filter(Boolean));
 const tile = (label, value, sub) => el("div", { class: "tile" }, el("span", {}, label), el("strong", {}, value), sub ? el("span", {}, sub) : null);
 const inch = v => v === null || v === undefined ? "–" : (Math.round(v * 10) / 10) + "″";
 const when = (iso, o) => new Date(iso).toLocaleString("en-US", { timeZone: TZ, ...o });
@@ -163,9 +163,9 @@ const MONTHS = [[0, "Oct 1"], [31, "Nov 1"], [61, "Dec 1"], [92, "Jan 1"], [123,
 const monthRows = (d, a) => [...MONTHS, [d.cur.length - 1, md(d.date)]].sort((x, y) => x[0] - y[0]).map(([i, m]) => [m, i < d.cur.length ? inch(d.cur[i]) : "", inch(d.last[i]), inch(d.avg[i])]);
 
 // ---- snow stake
-function stake(d) {
-  const top = Math.max(24, Math.ceil((Math.max(d.depth, d.avg_today, d.last_year || 0) + 6) / 12) * 12), W = 210, H = 330, y0 = 296, Y = v => y0 - v / top * 270, x = 62, w = 38;
-  const g = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Snow stake showing ${d.depth} inches` });
+function stakeArt(d, mini) {
+  const top = Math.max(24, Math.ceil((Math.max(d.depth, d.avg_today, d.last_year || 0) + 6) / 12) * 12), W = 210, H = 330, y0 = 296, Y = v => y0 - v / top * 270, x = 62, w = 38;  // same drawing, large in the detail card and small up top
+  const g = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Snow stake showing ${d.depth} inches`, ...(mini ? { style: "max-width:150px;margin:0 auto" } : {}) });
   g.append(sv("rect", { x, y: Y(top) - 8, width: w, height: y0 - Y(top) + 8, rx: 4, fill: "#fff8e6", stroke: "#b9c6d1" }));
   for (let v = 0; v <= top; v += 2) {
     const big = v % 12 === 0; g.append(sv("line", { x1: x, x2: x + (big ? w : 11), y1: Y(v), y2: Y(v), stroke: big ? "#15324b" : "#8fa2b2", "stroke-width": big ? 2 : 1 }));
@@ -181,7 +181,10 @@ function stake(d) {
     g.append(sv("line", { x1: x + w, x2: x + w + 12, y1: Y(v), y2: ty - 4, stroke: c, "stroke-width": 3 }), sv("text", { x: x + w + 17, y: ty, class: "v" }, inch(v)), sv("text", { x: x + w + 17, y: ty + 15 }, t));
   });
   g.append(sv("text", { x: x + w / 2, y: y0 + 18, "text-anchor": "middle", class: "v", style: "font-size:17px" }, inch(d.depth)));
-  put("stake", g);
+  return g;
+}
+function stake(d) {
+  put("stake", stakeArt(d));
   $("ksub").textContent = `${inch(d.depth)} on the ground near the summit on ${md(d.date)}` + (d.change ? `, ${d.change > 0 ? "up" : "down"} ${inch(Math.abs(d.change))} from the reading before.` : ", no change from the reading before.");
   const diff = d.depth - d.avg_today;
   put("staketiles", tile("Compared with average", (diff > 0 ? "+" : diff < 0 ? "−" : "") + inch(Math.abs(diff)), `average for the date is ${inch(d.avg_today)}`),
@@ -215,6 +218,70 @@ function season(d) {
   put("seasontable", table(["Total by", "This season", "Last season", "Average"], monthRows(d)), table(["Winter", "By " + md(d.date), "Full season"], S.slice().reverse().map(s => [s.s, inch(s.to_date), inch(s.full)])));
 }
 
+// ---- today, tonight, tomorrow
+function nowPanel(f) {
+  const D = f.morrisville.days, today = new Date().toLocaleDateString("en-CA", { timeZone: TZ }), i = Math.max(0, D.findIndex(d => d.d === today)), a = D[i], b = D[i + 1];
+  const nite = f.morrisville.hours.filter(h => h.t.slice(0, 10) > today ? +h.t.slice(11, 13) <= 8 : +h.t.slice(11, 13) >= 18);
+  const reach = nite.some(h => h.t.slice(0, 10) > today && +h.t.slice(11, 13) >= 6), low = reach ? Math.min(...nite.map(h => h.temp)) : b?.lo, mid = nite.find(h => h.t.endsWith("00:00")) || nite[nite.length - 1];
+  const p = (t, [icon, word], v, sub) => el("div", {}, el("em", { role: "img", "aria-label": word }, icon), el("span", {}, t), el("strong", {}, v), el("span", {}, sub));
+  const snow = d => d.snow >= .1 ? inch(d.snow) + " of snow" : sky(d.sky)[1];
+  put("now", p("Today", sky(a.sky), "High " + a.hi + "°", snow(a)), p("Tonight", sky(mid?.sky || "cloudy", true), "Low " + low + "°", sky(mid?.sky || "cloudy", true)[1]), b ? p("Tomorrow", sky(b.sky), "High " + b.hi + "°", snow(b)) : null);
+}
+
+// ---- storm tracker
+const span = (a, b) => a === b ? md(a) : a.slice(0, 7) === b.slice(0, 7) ? `${md(a)}–${+b.slice(8)}` : `${md(a)} – ${md(b)}`;
+const rng = c => c.lo === c.hi ? inch(c.lo) : `${c.lo}–${c.hi}″`;
+const VERDICT = { hit: "✓ Right on", less: "▼ Less than forecast", more: "▲ More than forecast" };
+const tally = list => { const v = list.flatMap(e => Object.values(e.spots).map(s => s.verdict)).filter(Boolean); return [v.filter(x => x === "hit").length, v.length]; };
+function storms(list) {
+  const [hit, of] = tally(list), open = list.filter(e => e.state !== "final"), shown = [...open.slice().reverse(), ...list.filter(e => e.state === "final")], keep = open.length + 3;
+  $("tsub").textContent = of ? `What Ozzy forecast against what fell. Right on ${hit} of ${of} forecasts this season.` : "What Ozzy forecast against what fell.";
+  put("tlegend", el("span", {}, el("i", { class: "fc" }), "Forecast range"), el("span", {}, el("i", { class: "dot", style: "background:#0e3d7e" }), "NOAA measured"), el("span", {}, el("i", { class: "dot", style: "background:#f47230" }), "Snow stake rise"));
+  const max = Math.max(6, ...shown.flatMap(e => [e.noaa?.mansfield || 0, e.stake || 0, ...Object.values(e.spots).map(s => s.hi)])) * 1.06, pc = v => v / max * 100 + "%";
+  const step = max > 14 ? 6 : 2;
+  const rowsOut = shown.map((e, n) => {
+    const rows = [["mansfield", "Summit"], ["morrisville", "Morrisville"]].filter(([k]) => e.spots[k] || (!e.issued && k === "mansfield")).map(([k, name]) => {
+      const c = e.spots[k], rail = el("div", { class: "rail", tabindex: 0 }), stake = k === "mansfield" && e.state === "final" && e.stake !== null ? Math.max(0, e.stake) : null, got = e.state === "next" ? null : e.noaa?.[k];
+      if (c) rail.append(el("b", { style: `left:${pc(c.lo)};width:${(c.hi - c.lo) / max * 100}%` }));
+      if (got !== null && got !== undefined) rail.append(el("i", { style: `left:max(7px,${pc(got)})` }));
+      if (stake !== null) rail.append(el("i", { class: "s", style: `left:max(7px,${pc(stake)})` }));
+      tipOn(rail, () => [[null, `${name}, ${span(e.start, e.end)}`], ...(c ? [[rng(c), "forecast", "#9dc8f7"]] : []), ...(got != null ? [[inch(got), "NOAA" + (e.state === "now" ? " so far" : ""), "#0e3d7e"]] : []), ...(stake !== null ? [[inch(stake), "stake rise", ORANGE]] : [])]);
+      return el("div", { class: "call" }, el("div", {}, name), rail, el("div", { class: "c" }, c?.verdict ? VERDICT[c.verdict] : c ? rng(c) : "Not forecast"));
+    });
+    const say = [];
+    if (e.state === "final") {
+      const m = e.spots.mansfield || !e.issued ? `Summit: ${e.spots.mansfield ? rng(e.spots.mansfield) + " forecast, " : ""}${inch(e.noaa?.mansfield)} measured` + (e.stake > 0 ? ` and the stake rose ${inch(e.stake)}.` : ".") : "", v = e.spots.morrisville ? ` Morrisville: ${rng(e.spots.morrisville)} forecast, ${inch(e.noaa?.morrisville)} measured.` : "";
+      say.push((m + v).trim());
+    } else if (e.state === "now" && e.noaa) say.push(`So far: ${inch(e.noaa.mansfield)} on the summit, ${inch(e.noaa.morrisville)} in Morrisville.`);
+    const H = e.history.filter(c => c.mansfield); if (H.length > 1) say.push("How the summit forecast changed: " + H.map(c => `${md(c.issued.slice(0, 10))}, ${rng({ lo: c.mansfield[0], hi: c.mansfield[1] })}`).join(" → ") + ".");
+    const scale = el("div", { class: "call" }, el("div"), el("div", { class: "scale" }, ...Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => el("span", { style: `left:${pc(i * step)}` }, i * step + "″"))), el("div"));
+    return el("div", { class: "storm" }, el("h3", {}, (e.state === "next" ? "Coming up: " : e.state === "now" ? "Happening now: " : "") + span(e.start, e.end)), ...rows, n === 0 ? scale : null, ...say.map(t => el("p", {}, t)));
+  });
+  put("storms", ...rowsOut.slice(0, keep), rowsOut.length > keep ? el("details", {}, el("summary", {}, `Earlier storms (${rowsOut.length - keep})`), ...rowsOut.slice(keep)) : null);
+}
+
+// ---- small boxes that jump to each section
+function glance() {
+  const g = k => DATA[k]?.data, ok = id => !$(id).hidden, B = [];
+  const box = (id, title, value, sub, gfx, cls = "") => { if (ok(id)) B.push(el("a", { class: "box " + cls, href: "#" + id }, el("span", { class: "t" }, title), value ? el("strong", {}, value) : null, sub ? el("span", {}, sub) : null, gfx ? el("div", { class: "g" }, gfx) : null)); };
+  const k = g("stake"), f = g("forecast")?.[SPOT], s = g("snowfall"), n = g("season"), t = g("storms");
+  if (k) box("d-stake", "Snow stake", inch(k.depth), `average is ${inch(k.avg_today)}`, stakeArt(k, true), "tall");
+  if (t) {
+    const e = t.filter(x => x.state !== "final").pop() || t[0], [hit, of] = tally(t), c = e && (e.spots.mansfield || e.spots.morrisville), where = e?.spots.mansfield ? "on the summit" : "in Morrisville";
+    if (e) box("d-storms", e.state === "next" ? "Next snow" : e.state === "now" ? "Snowing now" : "Last storm", e.state === "final" ? inch(e.noaa?.mansfield) : c ? rng(c) : "–", `${where}, ${span(e.start, e.end)}. Forecasts right ${hit} of ${of}`);
+  }
+  if (s) { const p = s.spots[SPOT]; box("d-snow", "Snow, last 24 hours", inch(p.totals["24"]), `${inch(p.totals["72"])} in 72 hours` + (p.storm ? `, ${inch(p.storm.total)} last storm` : "")); }
+  if (n) box("d-season", "Season so far", inch(n.total), `${Math.round(n.total / n.avg_to_date * 100)}% of average, Jeffersonville`, el("div", { class: "meter" }, el("i", { style: `width:${Math.min(100, n.total / n.avg_to_date * 100)}%` })));
+  if (f) {
+    const H = f.hours.slice(0, 18), T = H.map(h => h.temp), lo = Math.min(...T), hi = Math.max(...T), v = sv("svg", { viewBox: "0 0 200 44", "aria-hidden": "true" }), X = i => 4 + i / (H.length - 1) * 192, Y = x => 38 - (x - lo) / Math.max(1, hi - lo) * 32;
+    v.append(sv("path", { d: T.map((x, i) => (i ? "L" : "M") + X(i) + " " + Y(x)).join(""), fill: "none", stroke: BLUE, "stroke-width": 2, "stroke-linejoin": "round" }), sv("circle", { cx: X(0), cy: Y(T[0]), r: 4, fill: BLUE }));
+    box("d-hours", "Next 18 hours", `${lo}° to ${hi}°`, null, v);
+    const D = f.days.filter(d => d.d >= new Date().toLocaleDateString("en-CA", { timeZone: TZ }));
+    box("d-week", "The week", null, null, el("div", { class: "mini" }, ...D.map(d => el("div", {}, dayDate(d.d).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }), el("br"), el("i", {}, sky(d.sky)[0]), el("b", {}, d.hi + "°"), d.lo + "°"))), "wide");
+  }
+  put("glance", ...B);
+}
+
 function extras() {
   const out = [], f = DATA.forecast?.data, n = DATA.season?.data;
   if (f) {
@@ -240,10 +307,11 @@ function draw() {
     if (ok) try { fn(s.data); } catch (e) { console.error(name, e); ids.forEach(i => $(i).closest(".card").hidden = true); return; }
     ids.forEach(i => $(i).closest(".card").hidden = !ok);
   };
-  run("forecast", ["hourly", "week"], 12, d => { hourly(d); week(d); });
-  run("snowfall", ["totals"], 24, snowfall); run("stake", ["stake"], 72, stake); run("season", ["seasonline"], 72, season);
+  run("forecast", ["hourly", "week"], 12, d => { nowPanel(d); hourly(d); week(d); });
+  run("snowfall", ["totals"], 24, snowfall); run("stake", ["stake"], 72, stake); run("season", ["seasonline"], 72, season); run("storms", ["storms"], 72, storms);
   if (DATA.alerts && Date.now() - new Date(DATA.alerts.asof) < 2 * 36e5) alerts(DATA.alerts.data); else put("alerts");
-  extras();
+  extras(); glance();
+  document.querySelectorAll("#graphics > .card").forEach(c => { if (!c.querySelector(".up")) c.append(el("a", { class: "up", href: "#outlook" }, "↑ Top")); });
   $("graphics").hidden = false;
 }
 async function loadGraphics() {
